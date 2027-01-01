@@ -70,7 +70,8 @@ void split_str(char * str, const char * sep, struct string_list * list)
 
 void free_list(struct string_list * list)
 {
-  for (size_t i = 0; i < list->data_len; i++) {
+  // Only the first len elements are set, e.g., for "a,,b"
+  for (size_t i = 0; i < list->len; i++) {
     free(list->data[i]);
   }
   free(list->data);

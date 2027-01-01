@@ -89,6 +89,8 @@ If the given `file` value is a substring of a file's path, its functions will be
 For `include-exact-function-list`, matches are done on exact function names only.
 This prevents false positives when a function name is a substring of another (e.g., `function_name` matching `function_name_extended`).
 
+Unknown arguments and lists without a value are reported as errors.
+
 ## Verbose mode and debugging
 
 You can use the `VERBOSE` environment variable, i.e. `VERBOSE=1`.

@@ -21,7 +21,7 @@ TEST_E2E_OBJ= $(TEST_E2E_SRC:$(TEST_E2E_SRC_DIR)/%.c=$(TEST_E2E_OBJ_DIR)/%.o)
 TEST_E2E_CPPFLAGS= -I$(TEST_E2E_INCLUDE_DIR) -MMD -MP
 TEST_E2E_TRACE_DIR= $(TEST_E2E_DIR)/trace
 
-.PHONY: verify test test_utils test_all
+.PHONY: verify test test_args test_utils test_all
 all: $(PLUGIN_NAME).so
 
 utils.o: $(UTILS_SOURCE_FILES) $(UTILS_HEADER_FILES)
@@ -42,6 +42,9 @@ test/test_utils: $(TEST_UTILS_SOURCE_FILES) utils.o
 test: test/test_end-to-end
 	./test/run_end-to-end_tests.sh
 
+test_args: $(PLUGIN_NAME).so
+	./test/run_args_tests.sh $(TARGET_GCC) ./$(PLUGIN_NAME).so
+
 test/test_end-to-end: $(TEST_E2E_OBJ) | $(PLUGIN_NAME).so $(TEST_E2E_OBJ_DIR) $(TEST_E2E_TRACE_DIR)
 	$(TARGET_GCC) $^ -o $@
 
@@ -58,7 +61,7 @@ $(TEST_E2E_OBJ_DIR)/%.o: $(TEST_E2E_SRC_DIR)/%.c | $(TEST_E2E_OBJ_DIR) $(PLUGIN_
 $(TEST_E2E_OBJ_DIR) $(TEST_E2E_TRACE_DIR):
 	mkdir -p $@
 
-test_all: verify test test_utils
+test_all: verify test test_args test_utils
 
 trace: test
 	chmod +x trace.sh

@@ -77,6 +77,30 @@ void test_string_list()
   }
 
   {
+    char str[] = "some,,list";
+    struct string_list list = {};
+    split_str(str, sep, &list);
+    assert(3u == list.data_len);
+    assert(2u == list.len);
+    assert(0 == strcmp("some", list.data[0]));
+    assert(0 == strcmp("list", list.data[1]));
+    free_list(&list);
+    assert(0u == list.data_len);
+    assert(0u == list.len);
+  }
+
+  {
+    char str[] = ",";
+    struct string_list list = {};
+    split_str(str, sep, &list);
+    assert(2u == list.data_len);
+    assert(0u == list.len);
+    free_list(&list);
+    assert(0u == list.data_len);
+    assert(0u == list.len);
+  }
+
+  {
     char str[] = "abc";
     struct string_list list = {};
     split_str(str, sep, &list);

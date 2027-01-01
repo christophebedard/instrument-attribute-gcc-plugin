@@ -18,6 +18,7 @@
 
 #include "gcc-plugin.h"
 
+#include "diagnostic-core.h"
 #include "langhooks.h"
 #include "plugin-version.h"
 #include "stringpool.h"
@@ -164,6 +165,25 @@ void handle(void * event_data, void * data)
   }
 }
 
+/// Parse a plugin argument with a list as its value, and report an error if there is no value.
+void parse_list_arg(
+  const char * plugin_name,
+  const struct plugin_argument * arg,
+  struct string_list * list)
+{
+  // The value is NULL if the argument is given without "=..."
+  if (NULL == arg->value) {
+    error("plugin %qs: argument %qs needs a value", plugin_name, arg->key);
+    return;
+  }
+  DEBUG("Plugin parameter:\n");
+  DEBUG("  %s: %s\n", arg->key, arg->value);
+  split_str(arg->value, LIST_DELIMITER, list);
+  if (is_debug) {
+    print_list(list);
+  }
+}
+
 void parse_plugin_args(struct plugin_name_args * plugin_info)
 {
   const int argc = plugin_info->argc;
@@ -171,40 +191,26 @@ void parse_plugin_args(struct plugin_name_args * plugin_info)
 
   for (int i = 0; i < argc; ++i) {
     // Check for debug argument, and enable debug mode if found
-    if (0 == strncmp(argv[i].key, ARG_DEBUG, strlen(ARG_DEBUG))) {
+    if (0 == strcmp(argv[i].key, ARG_DEBUG)) {
       is_debug = true;
       // Also enable verbose
       is_verbose = true;
     }
     // Check for file list
-    else if (0 == strncmp(argv[i].key, ARG_INCLUDE_FILE_LIST, strlen(ARG_INCLUDE_FILE_LIST))) {
-      char * include_file_list = argv[i].value;
-      DEBUG("Plugin parameter:\n");
-      DEBUG("  %s: %s\n", argv[i].key, include_file_list);
-      split_str(include_file_list, LIST_DELIMITER, &include_files);
-      if (is_debug) {
-        print_list(&include_files);
-      }
+    else if (0 == strcmp(argv[i].key, ARG_INCLUDE_FILE_LIST)) {
+      parse_list_arg(plugin_info->base_name, &argv[i], &include_files);
     }
     // Check for function list
-    else if (0 == strncmp(argv[i].key, ARG_INCLUDE_FUNCTION_LIST, strlen(ARG_INCLUDE_FUNCTION_LIST))) {
-      char * include_function_list = argv[i].value;
-      DEBUG("Plugin parameter:\n");
-      DEBUG("  %s: %s\n", argv[i].key, include_function_list);
-      split_str(include_function_list, LIST_DELIMITER, &include_functions);
-      if (is_debug) {
-        print_list(&include_functions);
-      }
+    else if (0 == strcmp(argv[i].key, ARG_INCLUDE_FUNCTION_LIST)) {
+      parse_list_arg(plugin_info->base_name, &argv[i], &include_functions);
     }
     // Check for exact function list
-    else if (0 == strncmp(argv[i].key, ARG_INCLUDE_EXACT_FUNCTION_LIST, strlen(ARG_INCLUDE_EXACT_FUNCTION_LIST))) {
-      char * include_exact_function_list = argv[i].value;
-      DEBUG("Plugin parameter:\n");
-      DEBUG("  %s: %s\n", argv[i].key, include_exact_function_list);
-      split_str(include_exact_function_list, LIST_DELIMITER, &include_exact_functions);
-      if (is_debug) {
-        print_list(&include_exact_functions);
-      }
+    else if (0 == strcmp(argv[i].key, ARG_INCLUDE_EXACT_FUNCTION_LIST)) {
+      parse_list_arg(plugin_info->base_name, &argv[i], &include_exact_functions);
+    }
+    // Do not silently ignore anything else, e.g., a misspelt argument
+    else {
+      error("plugin %qs: unknown argument %qs", plugin_info->base_name, argv[i].key);
     }
   }
 }
